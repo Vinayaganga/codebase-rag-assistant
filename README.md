@@ -83,7 +83,11 @@ src/
     astChunker.js   parses a file with tree-sitter, extracts one chunk per
                     function/class (JS via tree-sitter-javascript.wasm,
                     TS via tree-sitter-typescript.wasm — both loaded via
-                    web-tree-sitter, no native compilation required)
+                    web-tree-sitter, no native compilation required).
+                    Falls back to fixed-size splitting (textSplitter.js) for
+                    any chunk over MAX_CHUNK_SIZE (default 1500 chars).
+    textSplitter.js fixed-size splitting with overlap, used only as the
+                    oversized-chunk fallback above
     walker.js       recursively finds source files, skips node_modules/.git/etc.
     pipeline.js     walk -> parse -> chunk -> embed -> store
     cli.js          node src/ingestion/cli.js <rootDir>
@@ -98,9 +102,6 @@ src/
 - **More languages**: `tree-sitter-wasms` bundles prebuilt grammars for many
   languages (Python, Go, Rust, etc.) — add a grammar load + a
   language-specific symbol-extraction branch in `astChunker.js`.
-- **Split oversized functions**: a 500-line function is currently one chunk.
-  Fall back to fixed-size splitting (like rag-microservice's chunker) once a
-  chunk exceeds some size threshold.
 - **Method-level chunking**: classes are currently ingested as a single
   chunk. For large classes, chunk per-method instead, with the class
   signature as shared context.
