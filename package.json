@@ -1,0 +1,19 @@
+{
+  "name": "codebase-rag-assistant",
+  "version": "0.1.0",
+  "description": "RAG assistant over source code, using AST-aware (tree-sitter) chunking instead of fixed-size character chunking",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "ingest": "node src/ingestion/cli.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "tree-sitter-wasms": "^0.1.13",
+    "web-tree-sitter": "^0.24.6"
+  }
+}
