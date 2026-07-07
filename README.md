@@ -61,6 +61,20 @@ curl http://localhost:3001/health
 curl -X DELETE http://localhost:3001/store
 ```
 
+## Rate limits
+
+Voyage AI free-tier accounts (no payment method on file) are capped at 3
+requests/minute, and ingestion fires one embedding request per file —
+`embeddingClient.js` retries on 429s with backoff, so ingesting a multi-file
+codebase will self-pace and just take longer rather than fail outright.
+
+## Related projects
+
+- [`rag-microservice`](../rag-microservice) — the sibling project this one
+  forked its `vectorStore.js` and `embeddingClient.js` from. Chunks documents
+  by fixed-size character windows instead of AST boundaries, and has an eval
+  harness (`npm run eval`) worth adapting here once this project needs one.
+
 ## Architecture
 
 ```
