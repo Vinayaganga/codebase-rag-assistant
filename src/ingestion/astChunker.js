@@ -4,8 +4,11 @@
 
 import { createRequire } from "module";
 import Parser from "web-tree-sitter";
+import { splitText } from "./textSplitter.js";
 
 const require = createRequire(import.meta.url);
+
+const MAX_CHUNK_SIZE = Number(process.env.MAX_CHUNK_SIZE) || 1500;
 
 let parser;
 let jsLanguage;
@@ -45,11 +48,20 @@ function nameForFunctionLikeDeclaration(node) {
 function buildChunk(filePath, node, symbolName, symbolType) {
   const startLine = node.startPosition.row + 1;
   const endLine = node.endPosition.row + 1;
-  return {
-    id: `${filePath}::${symbolName}#${startLine}-${endLine}`,
-    text: node.text,
-    metadata: { filePath, symbolName, symbolType, startLine, endLine },
-  };
+  const baseMetadata = { filePath, symbolName, symbolType, startLine, endLine };
+
+  if (node.text.length <= MAX_CHUNK_SIZE) {
+    return [{ id: `${filePath}::${symbolName}#${startLine}-${endLine}`, text: node.text, metadata: baseMetadata }];
+  }
+
+  // Oversized function/class body — fall back to fixed-size splitting so
+  // no single chunk blows past the embedding model's effective context.
+  const parts = splitText(node.text, { chunkSize: MAX_CHUNK_SIZE, overlap: 150 });
+  return parts.map((text, i) => ({
+    id: `${filePath}::${symbolName}#${startLine}-${endLine}-part${i}`,
+    text,
+    metadata: { ...baseMetadata, part: i, partCount: parts.length },
+  }));
 }
 
 export async function chunkFile(filePath, text) {
@@ -71,12 +83,12 @@ export async function chunkFile(filePath, text) {
       leftover.push(node);
     } else if (inner.type === "function_declaration") {
       const name = inner.childForFieldName("name")?.text || "anonymous";
-      chunks.push(buildChunk(filePath, node, name, "function"));
+      chunks.push(...buildChunk(filePath, node, name, "function"));
     } else if (inner.type === "class_declaration") {
       const name = inner.childForFieldName("name")?.text || "anonymous";
-      chunks.push(buildChunk(filePath, node, name, "class"));
+      chunks.push(...buildChunk(filePath, node, name, "class"));
     } else if (isFunctionLikeDeclaration(inner)) {
-      chunks.push(buildChunk(filePath, node, nameForFunctionLikeDeclaration(inner), "function"));
+      chunks.push(...buildChunk(filePath, node, nameForFunctionLikeDeclaration(inner), "function"));
     } else {
       leftover.push(node);
     }
